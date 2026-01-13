@@ -443,12 +443,7 @@
                         <div class="progress-bar">
                             <div class="progress-fill" id="efficiencyBar" style="width: 0%"></div>
                         </div>
-                    </div>
-
-                    <div class="stat-item">
-                        <div class="stat-label">평균 사이클 타임</div>
-                        <div class="stat-value" id="cycleTime">-</div>
-                    </div>
+                    </div>    
                 </div>
             </div>
         </div>
@@ -619,16 +614,7 @@
                     document.getElementById('efficiency').textContent = efficiency + '%';
                     document.getElementById('efficiencyBar').style.width = efficiency + '%';
 
-                    // 사이클 타임 계산 (전체 평균)
-                    if (total > 0) {
-                        var now = new Date();
-                        var startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-                        var elapsedSeconds = (now - startOfDay) / 1000;
-                        var avgCycle = (elapsedSeconds / total).toFixed(1);
-                        document.getElementById('cycleTime').textContent = avgCycle + '초';
-                    } else {
-                        document.getElementById('cycleTime').textContent = '-';
-                    }
+                   
                 })
                 .catch(function(error) {
                     console.error('요약 데이터 오류:', error);
