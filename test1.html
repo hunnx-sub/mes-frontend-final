@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MES Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+/* ================== Theme ================== */
+:root{
+  --bg: #0b1020;
+  --panel: rgba(255,255,255,0.06);
+  --panel2: rgba(255,255,255,0.08);
+  --border: rgba(255,255,255,0.10);
+  --text: #e8edf7;
+  --muted: rgba(232,237,247,0.65);
+  --muted2: rgba(232,237,247,0.45);
+  --accent: #4f8cff;
+  --good: #3ddc97;
+  --warn: #ffcc66;
+  --bad:  #ff5d5d;
+  --shadow: 0 18px 60px rgba(0,0,0,0.45);
+  --radius: 16px;
+  --radius2: 12px;
+}
+
+* { box-sizing: border-box; }
+html, body { height:100%; }
+body{
+  margin:0;
+  padding:22px;
+  background:
+    radial-gradient(1200px 600px at 10% 10%, rgba(79,140,255,0.20), transparent 60%),
+    radial-gradient(900px 500px at 90% 15%, rgba(61,220,151,0.14), transparent 60%),
+    radial-gradient(900px 600px at 40% 90%, rgba(255,204,102,0.10), transparent 60%),
+    linear-gradient(180deg, #070b17, var(--bg));
+  color: var(--text);
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+}
+
+/* ================== Header ================== */
+.header{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:16px;
+  margin-bottom:16px;
+}
+
+.brand{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+
+.title{
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  margin:0;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.pill{
+  font-size:12px;
+  font-weight:700;
+  padding:6px 10px;
+  border-radius:999px;
+  background: rgba(79,140,255,0.14);
+  border: 1px solid rgba(79,140,255,0.25);
+  color: rgba(232,237,247,0.92);
+}
+.subtitle{
+  margin:0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.right-tools{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+}
+.chip{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:10px 12px;
+  border-radius:999px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+}
+.dot{
+  width:10px;
+  height:10px;
+  border-radius:999px;
+  background: var(--warn);
+  box-shadow: 0 0 0 5px rgba(255,204,102,0.12);
+}
+.chip strong{ font-size:12px; }
+.chip span{ font-size:12px; color: var(--muted); }
+
+.btn{
+  cursor:pointer;
+  border:none;
+  color: var(--text);
+  padding:10px 12px;
+  border-radius: 12px;
+  background: rgba(79,140,255,0.18);
+  border: 1px solid rgba(79,140,255,0.28);
+  transition: transform .08s ease, background .18s ease, border-color .18s ease;
+}
+.btn:hover{
+  transform: translateY(-1px);
+  background: rgba(79,140,255,0.22);
+  border-color: rgba(79,140,255,0.38);
+}
+.btn:active{
+  transform: translateY(0px);
+}
+
+/* ================== Layout ================== */
+.grid{
+  display:grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap:16px;
+}
+
+@media (max-width: 1100px){
+  .grid{ grid-template-columns: 1fr; }
+}
+
+/* ================== Cards ================== */
+.card{
+  background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.05));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow:hidden;
+}
+.card-head{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  padding:16px 16px 10px 16px;
+}
+.card-title{
+  margin:0;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+.card-sub{
+  margin:4px 0 0 0;
+  font-size:12px;
+  color: var(--muted);
+}
+.card-body{
+  padding: 0 16px 16px 16px;
+}
+
+/* ================== OEE ================== */
+.oee-row{
+  display:grid;
+  grid-template-columns: repeat(4, minmax(160px, 1fr));
+  gap:14px;
+  padding: 14px 16px 16px 16px;
+}
+@media (max-width: 1100px){
+  .oee-row{ grid-template-columns: repeat(2, minmax(160px, 1fr)); }
+}
+@media (max-width: 520px){
+  .oee-row{ grid-template-columns: 1fr; }
+}
+
+.oee-tile{
+  border-radius: var(--radius2);
+  background: rgba(0,0,0,0.18);
+  border: 1px solid rgba(255,255,255,0.09);
+  padding: 14px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.oee-meta{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.eq-name{
+  font-size: 14px;
+  font-weight: 800;
+}
+.kpi-mini{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.badge{
+  font-size: 11px;
+  font-weight: 800;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.06);
+  color: rgba(232,237,247,0.92);
+}
+.badge.good{ border-color: rgba(61,220,151,0.35); background: rgba(61,220,151,0.12); }
+.badge.warn{ border-color: rgba(255,204,102,0.35); background: rgba(255,204,102,0.10); }
+.badge.bad { border-color: rgba(255,93,93,0.35);  background: rgba(255,93,93,0.10); }
+.hint{
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.2;
+}
+.oee-canvas{
+  width: 86px;
+  height: 86px;
+}
+
+/* ================== Charts ================== */
+.charts{
+  display:grid;
+  gap:16px;
+}
+
+.chart-wrap{
+  height: 320px;
+}
+
+.chart-canvas{
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* ================== Sensor Panel ================== */
+.sensor-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding: 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  background: rgba(0,0,0,0.10);
+}
+.sensor-top .left{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.sensor-top .left .big{
+  font-size: 15px;
+  font-weight: 900;
+}
+.sensor-top .left .small{
+  font-size: 12px;
+  color: var(--muted);
+}
+.sensor-top .right{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.status-pill{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding: 8px 10px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.10);
+}
+.status-pill .dot{
+  width:9px; height:9px; border-radius:999px;
+}
+.status-pill .txt{
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.sensor-grid{
+  padding: 16px;
+  display:grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap:12px;
+}
+@media (max-width: 520px){
+  .sensor-grid{ grid-template-columns: 1fr; }
+}
+
+.metric{
+  border-radius: var(--radius2);
+  background: rgba(0,0,0,0.16);
+  border: 1px solid rgba(255,255,255,0.09);
+  padding: 12px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  min-height: 86px;
+}
+.metric .label{
+  font-size: 12px;
+  color: var(--muted);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.metric .value{
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+}
+.metric .desc{
+  font-size: 11px;
+  color: var(--muted2);
+  line-height: 1.25;
+}
+.unit{
+  font-size: 11px;
+  color: var(--muted2);
+  font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.08);
+}
+
+/* value states */
+.value.good{ color: var(--good); }
+.value.warn{ color: var(--warn); }
+.value.bad { color: var(--bad); }
+
+/* Footer */
+.footer{
+  margin-top:14px;
+  color: var(--muted2);
+  font-size: 12px;
+  text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<!-- ================== Header ================== -->
+<div class="header">
+  <div class="brand">
+    <h1 class="title">MES Dashboard <span class="pill">Real-time KPI</span></h1>
+    <p class="subtitle">OEE · Production · Environment · Quality — updated every 5 seconds</p>
+  </div>
+
+  <div class="right-tools">
+    <div class="chip" title="Backend API 상태">
+      <div class="dot" id="apiDot"></div>
+      <div style="display:flex;flex-direction:column;line-height:1.1">
+        <strong id="apiState">Connecting</strong>
+        <span id="apiText">http://localhost:8080</span>
+      </div>
+    </div>
+    <button class="btn" id="refreshBtn">Refresh now</button>
+  </div>
+</div>
+
+<!-- ================== OEE ================== -->
+<div class="card">
+  <div class="card-head">
+    <div>
+      <p class="card-title">Machine OEE</p>
+      <p class="card-sub">설비 종합 효율 (Availability · Performance · Quality). 높을수록 운영이 안정적이다.</p>
+    </div>
+    <div class="badge" id="oeeHint">Target ≥ 90%</div>
+  </div>
+
+  <div class="oee-row">
+    <div class="oee-tile">
+      <div class="oee-meta">
+        <div class="eq-name">EQ-001</div>
+        <div class="kpi-mini">
+          <span class="badge" id="oeeBadge1">-</span>
+        </div>
+        <div class="hint">설비 가동 효율 상태</div>
+      </div>
+      <div class="oee-canvas"><canvas id="oee1"></canvas></div>
+    </div>
+
+    <div class="oee-tile">
+      <div class="oee-meta">
+        <div class="eq-name">EQ-002</div>
+        <div class="kpi-mini">
+          <span class="badge" id="oeeBadge2">-</span>
+        </div>
+        <div class="hint">설비 가동 효율 상태</div>
+      </div>
+      <div class="oee-canvas"><canvas id="oee2"></canvas></div>
+    </div>
+
+    <div class="oee-tile">
+      <div class="oee-meta">
+        <div class="eq-name">EQ-003</div>
+        <div class="kpi-mini">
+          <span class="badge" id="oeeBadge3">-</span>
+        </div>
+        <div class="hint">설비 가동 효율 상태</div>
+      </div>
+      <div class="oee-canvas"><canvas id="oee3"></canvas></div>
+    </div>
+
+    <div class="oee-tile">
+      <div class="oee-meta">
+        <div class="eq-name">EQ-004</div>
+        <div class="kpi-mini">
+          <span class="badge" id="oeeBadge4">-</span>
+        </div>
+        <div class="hint">설비 가동 효율 상태</div>
+      </div>
+      <div class="oee-canvas"><canvas id="oee4"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<br/>
+
+<!-- ================== Main Grid ================== -->
+<div class="grid">
+
+  <!-- Left: Charts -->
+  <div class="charts">
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <p class="card-title">Production Output (Bar)</p>
+          <p class="card-sub">시간대별 생산량 비교. 급감 구간은 설비 정지/병목 가능성이 있다.</p>
+        </div>
+        <div class="badge">Count</div>
+      </div>
+      <div class="card-body chart-wrap">
+        <canvas id="barChart" class="chart-canvas"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <p class="card-title">Production Output (Line)</p>
+          <p class="card-sub">생산량 추세(Trend). 완만한 하락/상승 패턴을 확인한다.</p>
+        </div>
+        <div class="badge">Trend</div>
+      </div>
+      <div class="card-body chart-wrap">
+        <canvas id="lineChart" class="chart-canvas"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <p class="card-title">Humidity Trend (%)</p>
+          <p class="card-sub">작업 환경(습도) 모니터링. 기준 이탈 시 품질/설비 이슈 가능성이 있다.</p>
+        </div>
+        <div class="badge">EQ-001</div>
+      </div>
+      <div class="card-body chart-wrap">
+        <canvas id="humidityChart" class="chart-canvas"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Right: Sensors -->
+  <div class="card">
+    <div class="sensor-top">
+      <div class="left">
+        <div class="big">Latest Sensor Snapshot</div>
+        <div class="small" id="lastUpdated">Last update: -</div>
+      </div>
+      <div class="right">
+        <div class="status-pill" title="종합 상태는 간단 임계치로 표시(데모). 필요하면 기준값 조정 가능!">
+          <div class="dot" id="statusDot"></div>
+          <div class="txt" id="statusText">-</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sensor-grid">
+      <div class="metric">
+        <div class="label">
+          <span>Temperature <span class="unit">°C</span></span>
+          <span class="unit">Overheat</span>
+        </div>
+        <div class="value" id="temp">-</div>
+        <div class="desc">설비 과열 여부. 높으면 냉각/부하 점검 필요.</div>
+      </div>
+
+      <div class="metric">
+        <div class="label">
+          <span>Humidity <span class="unit">%</span></span>
+          <span class="unit">Env</span>
+        </div>
+        <div class="value" id="hum">-</div>
+        <div class="desc">작업 환경 습도. 기준 이탈 시 품질/부식 위험.</div>
+      </div>
+
+      <div class="metric">
+        <div class="label">
+          <span>Pressure <span class="unit">kPa</span></span>
+          <span class="unit">Stable</span>
+        </div>
+        <div class="value" id="press">-</div>
+        <div class="desc">공정 압력 안정성. 급변하면 설비/배관 점검.</div>
+      </div>
+
+      <div class="metric">
+        <div class="label">
+          <span>Vibration <span class="unit">g</span></span>
+          <span class="unit">Bearing</span>
+        </div>
+        <div class="value" id="vib">-</div>
+        <div class="desc">진동 증가 시 베어링/정렬 이상 가능.</div>
+      </div>
+
+      <div class="metric">
+        <div class="label">
+          <span>RPM <span class="unit">rpm</span></span>
+          <span class="unit">Speed</span>
+        </div>
+        <div class="value" id="spd">-</div>
+        <div class="desc">회전 속도(가동 상태). 0이면 정지 상태.</div>
+      </div>
+
+      <div class="metric">
+        <div class="label">
+          <span>Defect Rate <span class="unit">%</span></span>
+          <span class="unit">Quality</span>
+        </div>
+        <div class="value" id="defectRate">-</div>
+        <div class="desc">불량률. 상승 시 원인(환경/공정/자재) 분석 필요.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">MES Dashboard · Chart.js · API: /api/dashboard · Auto refresh: 5s</div>
+
+<script>
+/* ================== API ================== */
+const API = 'http://localhost:8080/api/dashboard';
+
+let barChart, lineChart, humidityChart;
+let oeeCharts = {};
+const REFRESH_MS = 5000;
+
+/* ================== Helpers ================== */
+const $ = (id) => document.getElementById(id);
+
+function nowString(){
+  try{
+    return new Date().toLocaleString();
+  }catch{
+    return '확실하지 않음';
+  }
+}
+
+function setApiState(ok){
+  const dot = $('apiDot');
+  const state = $('apiState');
+  if(ok){
+    dot.style.background = 'var(--good)';
+    dot.style.boxShadow = '0 0 0 5px rgba(61,220,151,0.12)';
+    state.textContent = 'API Online';
+  }else{
+    dot.style.background = 'var(--bad)';
+    dot.style.boxShadow = '0 0 0 5px rgba(255,93,93,0.12)';
+    state.textContent = 'API Offline';
+  }
+}
+
+function statusBadge(value){
+  // OEE 기준: good >= 90, warn >= 80, else bad
+  if(value >= 90) return { cls:'good', text:'GOOD' };
+  if(value >= 80) return { cls:'warn', text:'WARN' };
+  return { cls:'bad', text:'RISK' };
+}
+
+function classifyMetric(type, value){
+  // 간단 임계치(데모). 실제 현장 기준에 맞게 조정하면 됨.
+  if(value === null || value === undefined || Number.isNaN(value)) return {cls:'', label:'-'};
+
+  if(type === 'temp'){ // °C
+    if(value >= 60) return {cls:'bad'};
+    if(value >= 45) return {cls:'warn'};
+    return {cls:'good'};
+  }
+  if(type === 'hum'){ // %
+    if(value >= 75 || value <= 25) return {cls:'bad'};
+    if(value >= 65 || value <= 30) return {cls:'warn'};
+    return {cls:'good'};
+  }
+  if(type === 'press'){ // kPa (예시)
+    // 압력은 설비마다 다르니 여기선 변동폭이 크면 warn/bad를 넣기 어렵다 → 기본 good 처리
+    return {cls:'good'};
+  }
+  if(type === 'vib'){ // g
+    if(value >= 1.2) return {cls:'bad'};
+    if(value >= 0.6) return {cls:'warn'};
+    return {cls:'good'};
+  }
+  if(type === 'spd'){ // rpm
+    if(value === 0) return {cls:'warn'};
+    return {cls:'good'};
+  }
+  if(type === 'def'){ // %
+    if(value >= 5) return {cls:'bad'};
+    if(value >= 2) return {cls:'warn'};
+    return {cls:'good'};
+  }
+  return {cls:''};
+}
+
+/* ================== Chart.js: Center Text Plugin ================== */
+const centerTextPlugin = {
+  id: 'centerText',
+  afterDraw(chart, args, pluginOptions){
+    const {ctx, chartArea} = chart;
+    if(!chartArea) return;
+    const value = pluginOptions?.value ?? '';
+    const sub = pluginOptions?.sub ?? '';
+    const x = (chartArea.left + chartArea.right) / 2;
+    const y = (chartArea.top + chartArea.bottom) / 2;
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.font = '800 16px ui-sans-serif, system-ui';
+    ctx.fillStyle = 'rgba(232,237,247,0.95)';
+    ctx.fillText(value, x, y - 4);
+
+    ctx.font = '700 11px ui-sans-serif, system-ui';
+    ctx.fillStyle = 'rgba(232,237,247,0.55)';
+    ctx.fillText(sub, x, y + 14);
+
+    ctx.restore();
+  }
+};
+Chart.register(centerTextPlugin);
+
+/* ================== OEE Gauge ================== */
+function drawOEE(canvasId, value){
+  const el = document.getElementById(canvasId);
+  if(!el) return;
+
+  const badgeId = 'oeeBadge' + canvasId.replace('oee','');
+  const badgeEl = $(badgeId);
+
+  const st = statusBadge(value);
+  badgeEl.textContent = `${value}% · ${st.text}`;
+  badgeEl.classList.remove('good','warn','bad');
+  badgeEl.classList.add(st.cls);
+
+  // destroy existing
+  if(oeeCharts[canvasId]) oeeCharts[canvasId].destroy();
+
+  oeeCharts[canvasId] = new Chart(el, {
+    type:'doughnut',
+    data:{
+      datasets:[{
+        data:[value, 100 - value],
+        backgroundColor:[
+          (st.cls === 'good') ? '#3ddc97' : (st.cls === 'warn' ? '#ffcc66' : '#ff5d5d'),
+          'rgba(255,255,255,0.10)'
+        ],
+        borderWidth: 0,
+        hoverOffset: 0
+      }]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      cutout:'78%',
+      plugins:{
+        legend:{display:false},
+        tooltip:{enabled:false},
+        centerText: { value: `${value}%`, sub: 'OEE' }
+      }
+    }
+  });
+}
+
+/* ===== Demo OEE (원하면 API로 바꿔줄 수 있음!) ===== */
+const OEE_VALUES = { oee1: 98, oee2: 94, oee3: 86, oee4: 85 };
+function refreshOEE(){
+  drawOEE('oee1', OEE_VALUES.oee1);
+  drawOEE('oee2', OEE_VALUES.oee2);
+  drawOEE('oee3', OEE_VALUES.oee3);
+  drawOEE('oee4', OEE_VALUES.oee4);
+}
+
+/* ================== Latest Sensor ================== */
+async function getSensor(){
+  try{
+    const res = await fetch(API + '/sensor-latest');
+    if(!res.ok) throw new Error('sensor-latest not ok');
+    const d = await res.json();
+
+    // 표시 값
+    const t = (d.temperature ?? null);
+    const h = (d.humidity ?? null);
+    const p = (d.pressure ?? null);
+    const v = (d.vibration ?? null);
+    const s = (d.speed ?? null);
+
+    // formatting
+    const tempText  = (t !== null && t !== undefined) ? Number(t).toFixed(1) : '-';
+    const humText   = (h !== null && h !== undefined) ? Number(h).toFixed(1) : '-';
+    const pressText = (p !== null && p !== undefined) ? Number(p).toFixed(1) : '-';
+    const vibText   = (v !== null && v !== undefined) ? Number(v).toFixed(2) : '-';
+    const spdText   = (s !== null && s !== undefined) ? String(s) : '-';
+
+    $('temp').textContent  = tempText;
+    $('hum').textContent   = humText;
+    $('press').textContent = pressText;
+    $('vib').textContent   = vibText;
+    $('spd').textContent   = spdText;
+
+    // 상태 색상
+    $('temp').className = 'value ' + classifyMetric('temp', Number(t)).cls;
+    $('hum').className  = 'value ' + classifyMetric('hum', Number(h)).cls;
+    $('press').className= 'value ' + classifyMetric('press', Number(p)).cls;
+    $('vib').className  = 'value ' + classifyMetric('vib', Number(v)).cls;
+    $('spd').className  = 'value ' + classifyMetric('spd', Number(s)).cls;
+
+    $('lastUpdated').textContent = 'Last update: ' + nowString();
+
+    setApiState(true);
+    return { t, h, p, v, s };
+  }catch(err){
+    console.error(err);
+    setApiState(false);
+    return null;
+  }
+}
+
+/* ================== Summary (Defect Rate) ================== */
+async function getSummary(){
+  try{
+    const res = await fetch(API + '/summary');
+    if(!res.ok) throw new Error('summary not ok');
+    const d = await res.json();
+
+    const def = (d.defectRate !== null && d.defectRate !== undefined) ? Number(d.defectRate) : null;
+    const txt = (def !== null) ? def.toFixed(1) : '-';
+    $('defectRate').textContent = txt;
+
+    $('defectRate').className = 'value ' + (def !== null ? classifyMetric('def', def).cls : '');
+
+    setApiState(true);
+    return def;
+  }catch(err){
+    console.error(err);
+    setApiState(false);
+    $('defectRate').textContent = '-';
+    $('defectRate').className = 'value';
+    return null;
+  }
+}
+
+/* ================== Production Charts ================== */
+function chartScales(){
+  return {
+    x:{ ticks:{ color:'rgba(232,237,247,0.60)' }, grid:{ color:'rgba(255,255,255,0.05)' } },
+    y:{ ticks:{ color:'rgba(232,237,247,0.60)' }, grid:{ color:'rgba(255,255,255,0.05)' }, beginAtZero:true }
+  };
+}
+
+async function getChart(){
+  try{
+    const res = await fetch(API + '/production-chart');
+    if(!res.ok) throw new Error('production-chart not ok');
+    const data = await res.json();
+
+    const labels = data.map(v => String(v[0]).substring(11,16));
+    const values = data.map(v => Number(v[1]));
+
+    // Bar
+    if(barChart) barChart.destroy();
+    barChart = new Chart($('barChart'), {
+      type:'bar',
+      data:{
+        labels,
+        datasets:[{
+          label:'Production',
+          data:values,
+          backgroundColor:'rgba(79,140,255,0.55)',
+          borderColor:'rgba(79,140,255,0.85)',
+          borderWidth:1,
+          borderRadius:8
+        }]
+      },
+      options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins:{
+          legend:{ display:false },
+          tooltip:{
+            backgroundColor:'rgba(0,0,0,0.75)',
+            titleColor:'rgba(232,237,247,0.95)',
+            bodyColor:'rgba(232,237,247,0.85)',
+            borderColor:'rgba(255,255,255,0.12)',
+            borderWidth:1
+          }
+        },
+        scales: chartScales()
+      }
+    });
+
+    // Line
+    if(lineChart) lineChart.destroy();
+    lineChart = new Chart($('lineChart'), {
+      type:'line',
+      data:{
+        labels,
+        datasets:[{
+          label:'Production Trend',
+          data:values,
+          borderColor:'rgba(61,220,151,0.95)',
+          backgroundColor:'rgba(61,220,151,0.10)',
+          fill:true,
+          tension:0.35,
+          borderWidth:2,
+          pointRadius:3,
+          pointHoverRadius:5
+        }]
+      },
+      options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins:{
+          legend:{ display:false },
+          tooltip:{
+            backgroundColor:'rgba(0,0,0,0.75)',
+            titleColor:'rgba(232,237,247,0.95)',
+            bodyColor:'rgba(232,237,247,0.85)',
+            borderColor:'rgba(255,255,255,0.12)',
+            borderWidth:1
+          }
+        },
+        scales: chartScales()
+      }
+    });
+
+    setApiState(true);
+  }catch(err){
+    console.error(err);
+    setApiState(false);
+  }
+}
+
+/* ================== Humidity Chart ================== */
+async function getHumidity(){
+  try{
+    const res = await fetch(API + '/humidity-trend?equipmentId=EQ-001');
+    if(!res.ok) throw new Error('humidity-trend not ok');
+    const data = await res.json();
+
+    const labels = data.map(v => String(v[0]).substring(11,19)).reverse();
+    const values = data.map(v => Number(v[1])).reverse();
+
+    if(humidityChart) humidityChart.destroy();
+    humidityChart = new Chart($('humidityChart'),{
+      type:'line',
+      data:{
+        labels,
+        datasets:[{
+          label:'Humidity',
+          data: values,
+          borderColor:'rgba(255,204,102,0.95)',
+          backgroundColor:'rgba(255,204,102,0.12)',
+          fill:true,
+          tension:0.35,
+          borderWidth:2,
+          pointRadius:2
+        }]
+      },
+      options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins:{
+          legend:{ display:false },
+          tooltip:{
+            backgroundColor:'rgba(0,0,0,0.75)',
+            titleColor:'rgba(232,237,247,0.95)',
+            bodyColor:'rgba(232,237,247,0.85)',
+            borderColor:'rgba(255,255,255,0.12)',
+            borderWidth:1
+          }
+        },
+        scales:{
+          x:{ ticks:{ color:'rgba(232,237,247,0.60)' }, grid:{ color:'rgba(255,255,255,0.05)' } },
+          y:{ ticks:{ color:'rgba(232,237,247,0.60)' }, grid:{ color:'rgba(255,255,255,0.05)' } }
+        }
+      }
+    });
+
+    setApiState(true);
+  }catch(err){
+    console.error(err);
+    setApiState(false);
+  }
+}
+
+/* ================== Overall Status (simple) ================== */
+function updateOverallStatus(sensor, defectRate){
+  // 간단 종합 상태(데모): temp/vib/defect 기반
+  let level = 'GOOD';
+
+  const t = sensor?.t !== null && sensor?.t !== undefined ? Number(sensor.t) : null;
+  const v = sensor?.v !== null && sensor?.v !== undefined ? Number(sensor.v) : null;
+  const d = defectRate !== null && defectRate !== undefined ? Number(defectRate) : null;
+
+  const tempCls = (t !== null) ? classifyMetric('temp', t).cls : '';
+  const vibCls  = (v !== null) ? classifyMetric('vib', v).cls  : '';
+  const defCls  = (d !== null) ? classifyMetric('def', d).cls  : '';
+
+  if([tempCls, vibCls, defCls].includes('bad')) level = 'RISK';
+  else if([tempCls, vibCls, defCls].includes('warn')) level = 'WARN';
+
+  const dot = $('statusDot');
+  const txt = $('statusText');
+
+  if(level === 'GOOD'){
+    dot.style.background = 'var(--good)';
+    dot.style.boxShadow = '0 0 0 5px rgba(61,220,151,0.12)';
+  }else if(level === 'WARN'){
+    dot.style.background = 'var(--warn)';
+    dot.style.boxShadow = '0 0 0 5px rgba(255,204,102,0.12)';
+  }else{
+    dot.style.background = 'var(--bad)';
+    dot.style.boxShadow = '0 0 0 5px rgba(255,93,93,0.12)';
+  }
+  txt.textContent = level;
+}
+
+/* ================== Init & Refresh ================== */
+async function refreshAll(){
+  refreshOEE(); // demo values
+  const sensor = await getSensor();
+  const defect = await getSummary();
+  await getChart();
+  await getHumidity();
+  updateOverallStatus(sensor, defect);
+}
+
+$('apiText').textContent = API;
+$('refreshBtn').addEventListener('click', refreshAll);
+
+/* ===== Start ===== */
+refreshAll();
+setInterval(refreshAll, REFRESH_MS);
+</script>
+
+</body>
+</html>
