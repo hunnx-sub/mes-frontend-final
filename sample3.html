@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MES 실시간 모니터링</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            background: '#0a0f1a',
+            foreground: '#e2e8f0',
+            card: '#111827',
+            'card-foreground': '#e2e8f0',
+            border: '#1e293b',
+            primary: '#3b82f6',
+            muted: '#1e293b',
+            'muted-foreground': '#94a3b8',
+            destructive: '#ef4444',
+            warning: '#f59e0b',
+            success: '#22c55e',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0a0f1a;
+      color: #e2e8f0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .temp-normal { color: #22c55e; }
+    .temp-warning { color: #f59e0b; }
+    .temp-critical { color: #ef4444; }
+  </style>
+</head>
+<body class="min-h-screen p-6">
+  <div class="max-w-7xl mx-auto space-y-6">
+    
+    <!-- Header -->
+    <header class="flex items-center justify-between pb-4 border-b border-border">
+      <div>
+        <h1 class="text-2xl font-bold text-foreground">스마트 팩토리 MES</h1>
+        <p class="text-sm text-muted-foreground">실시간 생산 현황 모니터링</p>
+      </div>
+      <div class="flex items-center gap-4">
+        <span id="current-time" class="text-sm text-muted-foreground"></span>
+        <span class="flex items-center gap-2 text-sm">
+          <span class="w-2 h-2 rounded-full bg-success animate-pulse"></span>
+          시스템 정상
+        </span>
+      </div>
+    </header>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- 설비 상태 -->
+      <div class="bg-card border border-border rounded-lg p-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-muted-foreground">설비 상태</p>
+            <p id="status" class="text-3xl font-bold text-success mt-1">RUN</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 금일 생산량 -->
+      <div class="bg-card border border-border rounded-lg p-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-muted-foreground">금일 생산량</p>
+            <p class="text-3xl font-bold text-foreground mt-1"><span id="production">0</span><span class="text-lg text-muted-foreground">개</span></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 불량률 -->
+      <div class="bg-card border border-border rounded-lg p-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-muted-foreground">불량률</p>
+            <p class="text-3xl font-bold text-foreground mt-1"><span id="defect">0.0</span><span class="text-lg text-muted-foreground">%</span></p>
+          </div>
+        </div>
+        <p id="defect-status" class="text-xs text-success mt-2">기준치 이내</p>
+      </div>
+
+      <!-- 활성 알람 -->
+      <div class="bg-card border border-border rounded-lg p-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-muted-foreground">활성 알람</p>
+            <p id="alarm" class="text-3xl font-bold text-destructive mt-1">0</p>
+          </div>
+        </div>
+        <p id="alarm-status" class="text-xs text-muted-foreground mt-2">정상</p>
+      </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      
+      <!-- Sensor Data -->
+      <div class="bg-card border border-border rounded-lg p-5">
+        <h2 class="text-lg font-semibold text-foreground mb-4">센서 데이터 (설비 ID: <span id="equipId">-</span>)</h2>
+        <div class="space-y-4">
+          <!-- 온도 -->
+          <div class="p-3 bg-muted/30 rounded-lg">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm text-muted-foreground">온도</span>
+              <span id="temp" class="text-2xl font-bold temp-normal">0°C</span>
+            </div>
+            <div class="w-full bg-border rounded-full h-2">
+              <div id="temp-bar" class="bg-success h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- 압력 -->
+          <div class="p-3 bg-muted/30 rounded-lg">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm text-muted-foreground">압력</span>
+              <span id="press" class="text-2xl font-bold text-foreground">0 PSI</span>
+            </div>
+            <div class="w-full bg-border rounded-full h-2">
+              <div id="press-bar" class="bg-primary h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- 진동 -->
+          <div class="p-3 bg-muted/30 rounded-lg">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm text-muted-foreground">진동</span>
+              <span id="vib" class="text-2xl font-bold text-foreground">0 Hz</span>
+            </div>
+            <div class="w-full bg-border rounded-full h-2">
+              <div id="vib-bar" class="bg-warning h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- 속도 -->
+          <div class="p-3 bg-muted/30 rounded-lg">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm text-muted-foreground">속도</span>
+              <span id="spd" class="text-2xl font-bold text-foreground">0 RPM</span>
+            </div>
+            <div class="w-full bg-border rounded-full h-2">
+              <div id="spd-bar" class="bg-success h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- 습도 -->
+          <div class="p-3 bg-muted/30 rounded-lg">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm text-muted-foreground">습도</span>
+              <span id="humidity" class="text-2xl font-bold text-foreground">0%</span>
+            </div>
+            <div class="w-full bg-border rounded-full h-2">
+              <div id="humidity-bar" class="bg-primary h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Production Chart -->
+      <div class="lg:col-span-2 bg-card border border-border rounded-lg p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-semibold text-foreground">분당 생산량</h2>
+        </div>
+        <div style="height: 280px; position: relative;">
+          <canvas id="productionChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // API 주소
+    var API = 'http://localhost:8080/api/dashboard';
+    var productionChart = null;
+
+    // 현재 시간 업데이트
+    function updateTime() {
+      const now = new Date();
+      document.getElementById('current-time').textContent = now.toLocaleString('ko-KR', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    }
+    updateTime();
+    setInterval(updateTime, 1000);
+
+    // 센서 데이터 가져오기
+    function getSensor() {
+      fetch(API + '/sensor-latest')
+        .then(function (response) {
+          return response.json();
+        })
+        .then(function (data) {
+          // 설비 ID
+          document.getElementById('equipId').textContent = data.equipmentId;
+          
+          // 온도
+          var tempValue = data.temperature.toFixed(1);
+          var tempElement = document.getElementById('temp');
+          tempElement.textContent = tempValue + '°C';
+          
+          if (data.temperature > 80) {
+            tempElement.className = 'text-2xl font-bold temp-critical';
+            document.getElementById('temp-bar').className = 'bg-destructive h-2 rounded-full transition-all duration-300';
+          } else if (data.temperature > 75) {
+            tempElement.className = 'text-2xl font-bold temp-warning';
+            document.getElementById('temp-bar').className = 'bg-warning h-2 rounded-full transition-all duration-300';
+          } else {
+            tempElement.className = 'text-2xl font-bold temp-normal';
+            document.getElementById('temp-bar').className = 'bg-success h-2 rounded-full transition-all duration-300';
+          }
+          document.getElementById('temp-bar').style.width = Math.min((data.temperature / 100) * 100, 100) + '%';
+          
+          // 압력
+          document.getElementById('press').textContent = data.pressure.toFixed(1) + ' PSI';
+          document.getElementById('press-bar').style.width = Math.min((data.pressure / 200) * 100, 100) + '%';
+          
+          // 진동
+          document.getElementById('vib').textContent = data.vibration.toFixed(1) + ' Hz';
+          document.getElementById('vib-bar').style.width = Math.min((data.vibration / 5) * 100, 100) + '%';
+          
+          // 속도
+          document.getElementById('spd').textContent = data.speed + ' RPM';
+          document.getElementById('spd-bar').style.width = Math.min((data.speed / 1200) * 100, 100) + '%';
+          
+          // 습도
+          if (data.humidity !== undefined && data.humidity !== null) {
+            document.getElementById('humidity').textContent = data.humidity.toFixed(1) + '%';
+            document.getElementById('humidity-bar').style.width = Math.min((data.humidity / 100) * 100, 100) + '%';
+          }
+        })
+        .catch(function (error) {
+          console.error('센서 데이터 오류:', error);
+        });
+    }
+
+    // 요약 데이터 가져오기
+    function getSummary() {
+      fetch(API + '/summary')
+        .then(function (response) {
+          return response.json();
+        })
+        .then(function (data) {
+          // 설비 상태
+          var statusElement = document.getElementById('status');
+          statusElement.textContent = data.equipmentStatus;
+          
+          if (data.equipmentStatus === 'RUN') {
+            statusElement.className = 'text-3xl font-bold text-success mt-1';
+          } else if (data.equipmentStatus === 'STOP') {
+            statusElement.className = 'text-3xl font-bold text-muted-foreground mt-1';
+          } else {
+            statusElement.className = 'text-3xl font-bold text-destructive mt-1';
+          }
+          
+          // 생산량
+          document.getElementById('production').textContent = data.todayProduction;
+          
+          // 알람
+          document.getElementById('alarm').textContent = data.activeAlarmCount;
+          var alarmStatus = document.getElementById('alarm-status');
+          if (data.activeAlarmCount > 0) {
+            alarmStatus.textContent = '즉시 확인 필요';
+            alarmStatus.className = 'text-xs text-destructive mt-2';
+          } else {
+            alarmStatus.textContent = '정상';
+            alarmStatus.className = 'text-xs text-muted-foreground mt-2';
+          }
+        })
+        .catch(function (error) {
+          console.error('요약 데이터 오류:', error);
+        });
+    }
+
+    // 불량률 데이터 가져오기 (새로운 API)
+    function getDefectRate() {
+      fetch(API + '/defectRate')
+        .then(function (response) {
+          return response.json();
+        })
+        .then(function (data) {
+          // 불량률 (소수점 1자리)
+          document.getElementById('defect').textContent = data.defectRate.toFixed(1);
+          
+          var defectStatus = document.getElementById('defect-status');
+          if (data.defectRate > 2) {
+            defectStatus.textContent = '기준치 초과 (불량: ' + data.defectCount + '/' + data.totalCount + '개)';
+            defectStatus.className = 'text-xs text-destructive mt-2';
+          } else {
+            defectStatus.textContent = '기준치 이내 (총: ' + data.totalCount + '개)';
+            defectStatus.className = 'text-xs text-success mt-2';
+          }
+        })
+        .catch(function (error) {
+          console.error('불량률 데이터 오류:', error);
+        });
+    }
+
+    // 생산량 차트
+    function getChart() {
+      fetch(API + '/production-chart')
+        .then(function (response) {
+          return response.json();
+        })
+        .then(function (data) {
+          var times = [];
+          var counts = [];
+
+          for (var i = 0; i < data.length; i++) {
+            times.push(data[i][0].substring(11, 16));
+            counts.push(data[i][1]);
+          }
+
+          if (productionChart) {
+            productionChart.destroy();
+          }
+
+          var ctx = document.getElementById('productionChart');
+          productionChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: times,
+              datasets: [{
+                label: '생산량',
+                data: counts,
+                backgroundColor: '#3b82f6',
+                borderRadius: 4,
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false }
+              },
+              scales: {
+                x: {
+                  grid: { color: '#1e293b' },
+                  ticks: { color: '#94a3b8' }
+                },
+                y: {
+                  grid: { color: '#1e293b' },
+                  ticks: { 
+                    color: '#94a3b8',
+                    stepSize: 1
+                  },
+                  beginAtZero: true
+                }
+              }
+            }
+          });
+        })
+        .catch(function (error) {
+          console.error('차트 데이터 오류:', error);
+        });
+    }
+
+    // 초기 실행 및 주기적 업데이트
+    window.onload = function () {
+      getSensor();
+      getSummary();
+      getDefectRate();  // 불량률 API 호출
+      getChart();
+
+      setInterval(getSensor, 1000);
+      setInterval(getSummary, 1000);
+      setInterval(getDefectRate, 1000);  // 1초마다 불량률 업데이트
+      setInterval(getChart, 1000);
+    };
+  </script>
+</body>
+</html>
