@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MES 대시보드</title>
+    <style>
+      :root {
+        --bg-1: #f7fbff;
+        --bg-2: #f6f2ff;
+        --card: rgba(255, 255, 255, 0.78);
+        --card-border: rgba(15, 23, 42, 0.08);
+        --text: #0f172a;
+        --muted: #64748b;
+        --accent: #7c9aff;
+        --accent-2: #6dd6c3;
+        --shadow: 0 10px 30px rgba(2, 6, 23, 0.08);
+        --ring: 0 0 0 2px rgba(124, 154, 255, 0.25);
+        --radius: 16px;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        font-family: "Space Grotesk", "IBM Plex Sans", "Manrope", sans-serif;
+        padding: 18px;
+        color: var(--text);
+        background:
+          radial-gradient(1200px 600px at 10% -10%, #e8f2ff 20%, transparent 70%),
+          radial-gradient(900px 500px at 110% 10%, #efe8ff 10%, transparent 70%),
+          linear-gradient(140deg, var(--bg-1), var(--bg-2));
+        min-height: 100vh;
+      }
+      h1 { margin: 0 0 14px; letter-spacing: -0.02em; }
+
+      .row { display: grid; grid-template-columns: 1fr; gap: 14px; }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+      .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+
+      .card {
+        border: 1px solid var(--card-border);
+        border-radius: var(--radius);
+        padding: 14px;
+        background: var(--card);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(10px);
+      }
+
+      .kpi-title { font-size: 12px; color: var(--muted); letter-spacing: 0.02em; }
+      .kpi-value { font-size: 24px; font-weight: 700; margin-top: 4px; }
+      .muted { color: var(--muted); font-size: 12px; }
+
+      pre {
+        margin: 0;
+        padding: 12px;
+        background: rgba(248, 250, 252, 0.85);
+        border-radius: 12px;
+        overflow: auto;
+        max-height: 240px;
+        border: 1px solid rgba(15, 23, 42, 0.06);
+      }
+
+      label { font-size: 12px; color: var(--muted); }
+      input {
+        width: 84px;
+        padding: 8px 10px;
+        border: 1px solid rgba(15, 23, 42, 0.12);
+        border-radius: 10px;
+        background: #fff;
+        outline: none;
+        transition: box-shadow 0.2s ease, border-color 0.2s ease;
+      }
+      input:focus { border-color: var(--accent); box-shadow: var(--ring); }
+      .controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+      #eventLog {
+        font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        background: rgba(248, 250, 252, 0.85);
+        border-radius: 12px;
+        padding: 12px;
+        max-height: 220px;
+        overflow: auto;
+        border: 1px solid rgba(15, 23, 42, 0.06);
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        font-size: 12px;
+        background: linear-gradient(90deg, #f4f8ff, #f2fff9);
+      }
+
+      .chartBox { position: relative; width: 100%; height: 220px; }
+      .chartTall { height: 260px; }
+
+      .chartBox canvas { width: 100% !important; height: 100% !important; }
+      .d3Chart svg { width: 100%; height: 100%; display: block; }
+
+      canvas { display: block; }
+
+      @media (max-width: 900px) {
+        .grid4 { grid-template-columns: repeat(2, 1fr); }
+        .grid2 { grid-template-columns: 1fr; }
+        .grid3 { grid-template-columns: repeat(2, 1fr); }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>대시보드</h1>
+
+    <div class="controls card" style="margin-bottom:12px;">
+      <div class="muted">
+        Backend: <span class="badge">/api → http://localhost:8080</span>
+      </div>
+      <div>
+        <label for="refreshSec">Fast refresh (sec)</label>
+        <input id="refreshSec" type="number" min="1" max="10" value="1" />
+      </div>
+      <div>
+        <label for="chartRefreshSec">Chart refresh (sec)</label>
+        <input id="chartRefreshSec" type="number" min="2" max="30" value="5" />
+      </div>
+      <div class="muted">Fast: /sensor + /summary, Chart: /chart</div>
+    </div>
+
+    <!-- KPI -->
+    <div class="grid4">
+      <div class="card">
+        <div class="kpi-title">설비 상태</div>
+        <div class="kpi-value" id="kpiStatus">-</div>
+        <div class="muted" id="kpiStatusMeta">-</div>
+      </div>
+      <div class="card">
+        <div class="kpi-title">금일 생산량</div>
+        <div class="kpi-value" id="kpiTodayProd">-</div>
+        <div class="muted">from /summary</div>
+      </div>
+      <div class="card">
+        <div class="kpi-title">활성 알람 수</div>
+        <div class="kpi-value" id="kpiAlarm">-</div>
+        <div class="muted">from /summary</div>
+      </div>
+      <div class="card">
+        <div class="kpi-title">결함률 (%)</div>
+        <div class="kpi-value" id="kpiDefectRate">-</div>
+        <div class="muted">from /summary</div>
+      </div>
+    </div>
+
+    <!-- Summary trend charts -->
+    <div class="grid2" style="margin-top:12px;">
+      <div class="card">
+        <div class="muted">요약 추이 (생산량 / 알람 / 결함률)</div>
+        <div class="chartBox chartTall">
+          <canvas id="summaryTrendChart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="muted">설비 상태 타임라인 (가동=1, 그 외=0)</div>
+        <div class="chartBox chartTall">
+          <canvas id="statusTimelineChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sensor charts -->
+    <div class="row" style="margin-top:12px;">
+      <div class="card">
+        <div class="muted">최신 센서 JSON</div>
+        <pre id="latestSensorJson">loading...</pre>
+      </div>
+
+      <div class="grid3">
+        <div class="card">
+        <div class="muted">온도 (실시간)</div>
+        <div class="chartBox">
+          <canvas id="tempChart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="muted">압력 (실시간)</div>
+        <div class="chartBox">
+          <canvas id="pressureChart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="muted">습도 (실시간)</div>
+        <div class="chartBox">
+          <canvas id="humidityChart"></canvas>
+        </div>
+      </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="muted">진동 (실시간)</div>
+          <div class="chartBox">
+            <canvas id="vibrationChart"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="muted">회전수/속도 (실시간)</div>
+          <div class="chartBox">
+            <canvas id="rpmChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Production charts -->
+    <div class="grid2" style="margin-top:12px;">
+      <div class="card">
+        <div class="muted">분당 생산량 (차트 API)</div>
+        <div class="chartBox chartTall">
+          <canvas id="productionPerMinuteChart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="muted">누적 생산 + 이동평균 (차트 API 기반)</div>
+        <div class="chartBox chartTall">
+          <canvas id="productionDerivedChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Event log -->
+    <div class="card" style="margin-top:12px;">
+      <div class="muted">이벤트 로그 (프론트 생성)</div>
+      <div id="eventLog"></div>
+    </div>
+
+    <div class="card" style="margin-top:12px;">
+      <div class="muted">생산 구성 (D3 선버스트)</div>
+      <div class="chartBox chartTall d3Chart" id="d3SunburstChart"></div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
