@@ -1,12 +1,12 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>같이 실습했던 소스API</title>
+    <title>DOCUMENT</title>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
 
     <style>
         body {
@@ -57,7 +57,7 @@
         }
         
         .sensor-grid {
-            display: flex;
+            display: flex; /* 요즘 많이 쓰는 flex */
             gap: 20px;
         }
         
@@ -87,10 +87,17 @@
         .chart-box h2 {
             margin-bottom: 20px;
         }
+
+
     </style>
+
+
+
 </head>
+
+
 <body>
-    <h1>MES 실시간 모니터링</h1>
+  <h1>MES 실시간 모니터링</h1>
     
     <!-- 요약 카드 -->
     <div class="cards">
@@ -146,7 +153,7 @@
     </div>
 
     <script>
-        // API 주소
+// API 주소
         var API = 'http://localhost:8080/api/dashboard';
         var myChart = null;
         
@@ -211,13 +218,14 @@
                         myChart.destroy();
                     }
                     
-                    const ctx = document.getElementById('myChart');
+                    var ctx = document.getElementById('myChart').getContext('2d');
                     myChart = new Chart(ctx, {
                         type: 'bar',
                         data: {
                             labels: times,
                             datasets: [{
                                 data: counts,
+                                backgroundColor: '#D1F8EF'
                             }]
                         },
                         options: {
@@ -246,8 +254,6 @@
                 });
         }
         
-
-       
         // 시작할 때 한번 실행
         window.onload = function() {
             getSensor();
@@ -255,9 +261,12 @@
             getChart();
 
             setInterval(getSensor, 1000);
-            setInterval(getSummary, 2000);
-            setInterval(getChart, 5000);
+            setInterval(getSummary, 1000);
+            setInterval(getChart, 1000);
         };
+
     </script>
 </body>
 </html>
+
+

@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,27 +9,27 @@
 <body>
     <h1>API Call Example 2</h1>
     <hr/>
-    <div id="result1" style="border: 1px solid red; ">
+    <div id="result1" style="border:1px solid red; height: 300px">
 
     </div>
-    <div id="result2" style="border: 1px solid red; ">
+    <div id="result2" style="border:1px solid red; height: 300px">
 
     </div>
-    <div id="result3" style="border: 1px solid red; ">
+    <div id="result3" style="border:1px solid red; height: 300px">
 
     </div>
-
     <script>
-        var API = 'http://localhost:8080/api/dashboard';
+        
+        var API = ('http://localhost:8080/api/dashboard')
         fetch(API + '/sensor-latest')
             .then(response => response.json())
             .then(data => {
                 console.log(data);
                 document.getElementById('result1').innerText = JSON.stringify(data);
-                //document.getElementById('result1').innerText = data.vibration;
+
             })
             .catch(error => {
-                console.error('Error fetching data:', error);
+                console.error('Error fetching:', error);
             });
         fetch(API + '/summary')
             .then(response => response.json())
@@ -37,7 +38,7 @@
                 document.getElementById('result2').innerText = JSON.stringify(data);
             })
             .catch(error => {
-                console.error('Error fetching data:', error);
+                console.error('Error fetching:', error);
             });
         fetch(API + '/production-chart')
             .then(response => response.json())
@@ -46,8 +47,12 @@
                 document.getElementById('result3').innerText = JSON.stringify(data);
             })
             .catch(error => {
-                console.error('Error fetching data:', error);
+                console.error('Error fetching:', error);
             });
+        
+
+            
+
     </script>
 </body>
 </html>

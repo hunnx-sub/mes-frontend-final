@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,18 +9,20 @@
 <body>
     <h1>API Call Example 1</h1>
     <hr/>
-    <div id="result1" style="border: 1px solid red;">
+    <div id="result1" style="border:1px solid red; height: 300px">
 
     </div>
-
     <script>
-        // Promise 객체를 반환하는 fetch 함수
+        //Promise 객체를 반환하는 fetch 함수
         fetch('http://localhost:8080/api/dashboard/sensor-latest')
             .then(response => response.text())
             .then(text => {
                 console.log(text);
                 document.getElementById('result1').innerText = text;
+
             });
+            
+
     </script>
 </body>
 </html>
